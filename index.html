@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mood Check-in</title>
+  <meta name="color-scheme" content="light" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root { color-scheme: light only; }
+
+    body {
+      min-height: 100vh;
+      background: #f8fafc !important;
+      color: #0f172a !important;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    h1 {
+      font-size: clamp(22px, 5vw, 30px);
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 8px;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: 17px;
+      color: #475569;
+      font-weight: 500;
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .traffic-row {
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      gap: 16px;
+      width: 100%;
+      max-width: 460px;
+      margin-bottom: 20px;
+    }
+
+    .housing {
+      background: #1e293b;
+      border-radius: 28px;
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex-shrink: 0;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+    }
+
+    .light {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .light-inner {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.95);
+      display: none;
+    }
+
+    .light.active .light-inner { display: block; }
+
+    /* Red */
+    .light-red { background: #dc262699; border-color: #dc262699; }
+    .light-red.active { background: #dc2626; border-color: #ffffff; box-shadow: 0 0 30px rgba(220,38,38,0.5); opacity: 1 !important; }
+
+    /* Green */
+    .light-green { background: #16a34a99; border-color: #16a34a99; }
+    .light-green.active { background: #16a34a; border-color: #ffffff; box-shadow: 0 0 30px rgba(22,163,74,0.5); opacity: 1 !important; }
+
+    /* Amber */
+    .light-amber { background: #d9770699; border-color: #d9770699; }
+    .light-amber.active { background: #d97706; border-color: #ffffff; box-shadow: 0 0 30px rgba(217,119,6,0.5); opacity: 1 !important; }
+
+    .light:not(.active) { opacity: 0.6; }
+
+    .labels {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .label-btn {
+      flex: 1;
+      text-align: left;
+      cursor: pointer;
+      border: 2px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 14px 18px;
+      background: #ffffff;
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .label-btn .zone-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 2px;
+    }
+
+    .label-btn .zone-tag {
+      font-size: 14px;
+      font-weight: 500;
+      color: #64748b;
+    }
+
+    /* Active label states */
+    .label-btn.active-red { background: #fef2f2; border-color: #dc2626; }
+    .label-btn.active-red .zone-name { color: #991b1b; }
+    .label-btn.active-red .zone-tag { color: #dc2626; }
+
+    .label-btn.active-green { background: #f0fdf4; border-color: #16a34a; }
+    .label-btn.active-green .zone-name { color: #14532d; }
+    .label-btn.active-green .zone-tag { color: #16a34a; }
+
+    .label-btn.active-amber { background: #fffbeb; border-color: #d97706; }
+    .label-btn.active-amber .zone-name { color: #92400e; }
+    .label-btn.active-amber .zone-tag { color: #d97706; }
+
+    /* Detail panel */
+    .detail-panel {
+      width: 100%;
+      max-width: 460px;
+      border-radius: 24px;
+      padding: 24px;
+      display: none;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .detail-panel.show { display: block; }
+
+    .detail-panel.panel-red { background: #fef2f2; border: 2px solid #fca5a5; }
+    .detail-panel.panel-green { background: #f0fdf4; border: 2px solid #86efac; }
+    .detail-panel.panel-amber { background: #fffbeb; border: 2px solid #fcd34d; }
+
+    .zone-type {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .chips { margin-bottom: 16px; }
+
+    .chip {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 15px;
+      font-weight: 600;
+      margin: 4px;
+      background: #ffffff;
+    }
+
+    .chip-red { color: #991b1b; border: 1.5px solid #fca5a5; }
+    .chip-green { color: #14532d; border: 1.5px solid #86efac; }
+    .chip-amber { color: #92400e; border: 1.5px solid #fcd34d; }
+
+    .body-cue {
+      font-size: 15px;
+      color: #334155;
+      font-weight: 500;
+      line-height: 1.5;
+      margin-bottom: 22px;
+    }
+
+    .body-cue strong { font-weight: 700; }
+
+    .intensity-label {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 12px;
+    }
+
+    .dots {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .dot {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 2.5px solid #cbd5e1;
+      background: #ffffff;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .dot.filled-red { background: #dc2626; border-color: #dc2626; box-shadow: 0 0 10px rgba(220,38,38,0.4); }
+    .dot.filled-green { background: #16a34a; border-color: #16a34a; box-shadow: 0 0 10px rgba(22,163,74,0.4); }
+    .dot.filled-amber { background: #d97706; border-color: #d97706; box-shadow: 0 0 10px rgba(217,119,6,0.4); }
+
+    .intensity-text {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: 16px;
+      border: none;
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      transition: filter 0.2s;
+    }
+
+    .submit-btn:hover { filter: brightness(1.08); }
+    .submit-btn-red { background: #dc2626; }
+    .submit-btn-green { background: #16a34a; }
+    .submit-btn-amber { background: #d97706; }
+
+    /* Result screen */
+    #result-screen { display: none; width: 100%; max-width: 460px; }
+
+    .result-card {
+      border-radius: 28px;
+      padding: 36px 28px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .result-card.card-red { background: #fef2f2; border: 2px solid #fca5a5; }
+    .result-card.card-green { background: #f0fdf4; border: 2px solid #86efac; }
+    .result-card.card-amber { background: #fffbeb; border: 2px solid #fcd34d; }
+
+    .result-light {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      margin: 0 auto 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .result-light div {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.95);
+    }
+
+    .result-zone-type {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .result-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+
+    .result-tagline {
+      font-size: 17px;
+      font-weight: 500;
+      color: #475569;
+      margin-bottom: 28px;
+    }
+
+    .intensity-box {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .intensity-box-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 12px;
+    }
+
+    .result-dots {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .result-dot {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid #e2e8f0;
+      background: #f1f5f9;
+    }
+
+    .result-intensity-text {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .result-body {
+      font-size: 15px;
+      color: #334155;
+      font-weight: 500;
+      line-height: 1.5;
+    }
+
+    .reset-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      color: #334155;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .reset-btn:hover { background: #f1f5f9; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- CHECK-IN SCREEN -->
+<div id="checkin-screen">
+  <h1>How are you feeling right now?</h1>
+  <p class="subtitle">Tap the light that feels most like you</p>
+
+  <div class="traffic-row">
+    <!-- Housing -->
+    <div class="housing">
+      <div class="light light-red" id="light-above" onclick="selectZone('above')">
+        <div class="light-inner"></div>
+      </div>
+      <div class="light light-green" id="light-in" onclick="selectZone('in')">
+        <div class="light-inner"></div>
+      </div>
+      <div class="light light-amber" id="light-below" onclick="selectZone('below')">
+        <div class="light-inner"></div>
+      </div>
+    </div>
+
+    <!-- Labels -->
+    <div class="labels">
+      <button class="label-btn" id="label-above" onclick="selectZone('above')">
+        <div class="zone-name">Above my window</div>
+        <div class="zone-tag">Too fired up</div>
+      </button>
+      <button class="label-btn" id="label-in" onclick="selectZone('in')">
+        <div class="zone-name">In my window</div>
+        <div class="zone-tag">Feeling okay</div>
+      </button>
+      <button class="label-btn" id="label-below" onclick="selectZone('below')">
+        <div class="zone-name">Below my window</div>
+        <div class="zone-tag">Switched off</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Detail Panel -->
+  <div class="detail-panel panel-red" id="panel-above">
+    <div class="zone-type" style="color:#dc2626">HYPERAROUSAL</div>
+    <div class="chips">
+      <span class="chip chip-red">Overwhelmed</span>
+      <span class="chip chip-red">Anxious</span>
+      <span class="chip chip-red">Angry</span>
+      <span class="chip chip-red">Panicky</span>
+      <span class="chip chip-red">Wound up</span>
+      <span class="chip chip-red">On edge</span>
+    </div>
+    <p class="body-cue"><strong style="color:#991b1b">In your body: </strong>Heart pounding · Hard to think · Feeling out of control</p>
+    <p class="intensity-label">How strong does it feel?</p>
+    <div class="dots" id="dots-above"></div>
+    <p class="intensity-text" id="itext-above" style="color:#991b1b"></p>
+    <button class="submit-btn submit-btn-red" id="submit-above" onclick="showResult()">Share with my counsellor →</button>
+  </div>
+
+  <div class="detail-panel panel-green" id="panel-in">
+    <div class="zone-type" style="color:#16a34a">WINDOW OF TOLERANCE</div>
+    <div class="chips">
+      <span class="chip chip-green">Calm</span>
+      <span class="chip chip-green">Present</span>
+      <span class="chip chip-green">Safe</span>
+      <span class="chip chip-green">Focused</span>
+      <span class="chip chip-green">Curious</span>
+      <span class="chip chip-green">Ready</span>
+    </div>
+    <p class="body-cue"><strong style="color:#14532d">In your body: </strong>Breathing steady · Clear head · Able to connect</p>
+    <p class="intensity-label">How strong does it feel?</p>
+    <div class="dots" id="dots-in"></div>
+    <p class="intensity-text" id="itext-in" style="color:#14532d"></p>
+    <button class="submit-btn submit-btn-green" id="submit-in" onclick="showResult()">Share with my counsellor →</button>
+  </div>
+
+  <div class="detail-panel panel-amber" id="panel-below">
+    <div class="zone-type" style="color:#d97706">HYPOAROUSAL</div>
+    <div class="chips">
+      <span class="chip chip-amber">Numb</span>
+      <span class="chip chip-amber">Flat</span>
+      <span class="chip chip-amber">Tired</span>
+      <span class="chip chip-amber">Spaced out</span>
+      <span class="chip chip-amber">Empty</span>
+      <span class="chip chip-amber">Disconnected</span>
+    </div>
+    <p class="body-cue"><strong style="color:#92400e">In your body: </strong>Feeling heavy · Hard to move · Switched off inside</p>
+    <p class="intensity-label">How strong does it feel?</p>
+    <div class="dots" id="dots-below"></div>
+    <p class="intensity-text" id="itext-below" style="color:#92400e"></p>
+    <button class="submit-btn submit-btn-amber" id="submit-below" onclick="showResult()">Share with my counsellor →</button>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="result-screen">
+  <p style="font-size:13px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#64748b;text-align:center;margin-bottom:20px;">Session check-in result</p>
+
+  <div class="result-card" id="result-card">
+    <div class="result-light" id="result-light">
+      <div></div>
+    </div>
+    <p class="result-zone-type" id="result-zone-type"></p>
+    <h2 class="result-title" id="result-title"></h2>
+    <p class="result-tagline" id="result-tagline"></p>
+    <div class="intensity-box">
+      <p class="intensity-box-label">Intensity</p>
+      <div class="result-dots" id="result-dots"></div>
+      <p class="result-intensity-text" id="result-intensity-text"></p>
+    </div>
+    <p class="result-body" id="result-body"></p>
+  </div>
+
+  <button class="reset-btn" onclick="reset()">↩ New check-in</button>
+</div>
+
+<script>
+  const zones = {
+    above: {
+      color: '#dc2626', textColor: '#991b1b',
+      label: 'Above my window', tagline: 'Too fired up',
+      zone: 'HYPERAROUSAL',
+      body: 'Heart pounding · Hard to think · Feeling out of control',
+      glow: '0 0 30px rgba(220,38,38,0.4)',
+      cardClass: 'card-red', lightClass: 'filled-red',
+    },
+    in: {
+      color: '#16a34a', textColor: '#14532d',
+      label: 'In my window', tagline: 'Feeling okay',
+      zone: 'WINDOW OF TOLERANCE',
+      body: 'Breathing steady · Clear head · Able to connect',
+      glow: '0 0 30px rgba(22,163,74,0.4)',
+      cardClass: 'card-green', lightClass: 'filled-green',
+    },
+    below: {
+      color: '#d97706', textColor: '#92400e',
+      label: 'Below my window', tagline: 'Switched off',
+      zone: 'HYPOAROUSAL',
+      body: 'Feeling heavy · Hard to move · Switched off inside',
+      glow: '0 0 30px rgba(217,119,6,0.4)',
+      cardClass: 'card-amber', lightClass: 'filled-amber',
+    }
+  };
+
+  const intensityLabels = ['A little', 'Somewhat', 'Moderate', 'Quite a lot', 'Very much so'];
+  let currentZone = null;
+  let currentIntensity = null;
+
+  // Build dots for each zone
+  ['above', 'in', 'below'].forEach(id => {
+    const container = document.getElementById('dots-' + id);
+    for (let n = 1; n <= 5; n++) {
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dot.onclick = () => selectIntensity(id, n);
+      container.appendChild(dot);
+    }
+  });
+
+  function selectZone(id) {
+    currentZone = id;
+    currentIntensity = null;
+
+    // Update lights
+    ['above', 'in', 'below'].forEach(z => {
+      document.getElementById('light-' + z).classList.toggle('active', z === id);
+    });
+
+    // Update labels
+    const colorMap = { above: 'red', in: 'green', below: 'amber' };
+    ['above', 'in', 'below'].forEach(z => {
+      const btn = document.getElementById('label-' + z);
+      btn.className = 'label-btn' + (z === id ? ' active-' + colorMap[z] : '');
+    });
+
+    // Show correct panel
+    ['above', 'in', 'below'].forEach(z => {
+      const panel = document.getElementById('panel-' + z);
+      panel.classList.toggle('show', z === id);
+    });
+
+    // Reset intensity
+    updateDots(id, 0);
+    document.getElementById('itext-' + id).style.display = 'none';
+    document.getElementById('submit-' + id).style.display = 'none';
+  }
+
+  function selectIntensity(zoneId, n) {
+    currentIntensity = n;
+    updateDots(zoneId, n);
+    const itext = document.getElementById('itext-' + zoneId);
+    itext.textContent = intensityLabels[n - 1] + ' — ' + n + ' out of 5';
+    itext.style.display = 'block';
+    document.getElementById('submit-' + zoneId).style.display = 'block';
+  }
+
+  function updateDots(zoneId, filled) {
+    const colorMap = { above: 'red', in: 'green', below: 'amber' };
+    const dots = document.getElementById('dots-' + zoneId).children;
+    for (let i = 0; i < dots.length; i++) {
+      dots[i].className = 'dot' + (i < filled ? ' filled-' + colorMap[zoneId] : '');
+    }
+  }
+
+  function showResult() {
+    if (!currentZone || !currentIntensity) return;
+    const z = zones[currentZone];
+    const colorMap = { above: 'red', in: 'green', below: 'amber' };
+    const col = colorMap[currentZone];
+
+    document.getElementById('checkin-screen').style.display = 'none';
+    const rs = document.getElementById('result-screen');
+    rs.style.display = 'block';
+
+    // Card
+    const card = document.getElementById('result-card');
+    card.className = 'result-card card-' + col;
+
+    // Light
+    const rl = document.getElementById('result-light');
+    rl.style.background = z.color;
+    rl.style.boxShadow = z.glow;
+
+    // Text
+    document.getElementById('result-zone-type').textContent = z.zone;
+    document.getElementById('result-zone-type').style.color = z.color;
+    document.getElementById('result-title').textContent = z.label;
+    document.getElementById('result-tagline').textContent = z.tagline;
+
+    // Dots
+    const rdots = document.getElementById('result-dots');
+    rdots.innerHTML = '';
+    for (let i = 1; i <= 5; i++) {
+      const d = document.createElement('div');
+      d.className = 'result-dot';
+      if (i <= currentIntensity) {
+        d.style.background = z.color;
+        d.style.borderColor = z.color;
+        d.style.boxShadow = '0 0 10px ' + z.color + '60';
+      }
+      rdots.appendChild(d);
+    }
+
+    const rit = document.getElementById('result-intensity-text');
+    rit.textContent = intensityLabels[currentIntensity - 1] + ' (' + currentIntensity + '/5)';
+    rit.style.color = z.textColor;
+
+    const rb = document.getElementById('result-body');
+    rb.innerHTML = '<strong style="color:' + z.textColor + '">In the body: </strong>' + z.body;
+  }
+
+  function reset() {
+    currentZone = null;
+    currentIntensity = null;
+    document.getElementById('result-screen').style.display = 'none';
+    document.getElementById('checkin-screen').style.display = 'block';
+    ['above', 'in', 'below'].forEach(z => {
+      document.getElementById('light-' + z).classList.remove('active');
+      document.getElementById('label-' + z).className = 'label-btn';
+      document.getElementById('panel-' + z).classList.remove('show');
+    });
+  }
+</script>
+</body>
+</html>
